@@ -1,0 +1,152 @@
+{
+  "window": "small-budget",
+  "threshold": "1/200",
+  "mix": {
+    "store": 1
+  },
+  "expected": {
+    "control": {
+      "store": 6
+    },
+    "candidate": {
+      "store": 6
+    }
+  },
+  "max_per_epoch": 2,
+  "assignments": [
+    {
+      "window": "small-budget",
+      "id": "a1",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "a2",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "a3",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "a4",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "a5",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "a6",
+      "route": "store",
+      "arm": "control"
+    },
+    {
+      "window": "small-budget",
+      "id": "b1",
+      "route": "store",
+      "arm": "candidate"
+    },
+    {
+      "window": "small-budget",
+      "id": "b2",
+      "route": "store",
+      "arm": "candidate"
+    },
+    {
+      "window": "small-budget",
+      "id": "b3",
+      "route": "store",
+      "arm": "candidate"
+    },
+    {
+      "window": "small-budget",
+      "id": "b4",
+      "route": "store",
+      "arm": "candidate"
+    },
+    {
+      "window": "small-budget",
+      "id": "b5",
+      "route": "store",
+      "arm": "candidate"
+    },
+    {
+      "window": "small-budget",
+      "id": "b6",
+      "route": "store",
+      "arm": "candidate"
+    }
+  ],
+  "observations": [
+    {
+      "window": "small-budget",
+      "id": "a6",
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "b6",
+      "failed": 0
+    }
+  ],
+  "lookups": [
+    {
+      "window": "small-budget",
+      "id": "a1",
+      "epoch": 0,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a1",
+      "epoch": 1,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a2",
+      "epoch": 0,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a2",
+      "epoch": 1,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a3",
+      "epoch": 0,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a3",
+      "epoch": 1,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a4",
+      "epoch": 0,
+      "failed": 0
+    },
+    {
+      "window": "small-budget",
+      "id": "a4",
+      "epoch": 1,
+      "failed": 0
+    }
+  ]
+}

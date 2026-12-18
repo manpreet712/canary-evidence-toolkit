@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "canary-evidence-toolkit"
+version = "0.1.0"
+description = "Check finite-window canary decisions under missing binary outcomes and bounded retrieval."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+authors = [{name = "Manpreet Singh Sachdeva"}]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+keywords = ["canary", "progressive-delivery", "sre", "telemetry"]
+
+[project.scripts]
+canary-evidence = "canary_evidence.cli:main"
+
+[tool.setuptools]
+packages = ["canary_evidence"]
+
+[tool.setuptools.package-data]
+canary_evidence = ["samples/*.json"]

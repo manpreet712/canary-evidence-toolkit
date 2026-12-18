@@ -1,0 +1,19 @@
+{
+  "window": "demo-1",
+  "mix": {
+    "browse": "3/4",
+    "checkout": "1/4"
+  },
+  "threshold": "1/200",
+  "expected": {
+    "control": {
+      "browse": 2,
+      "checkout": 2
+    },
+    "candidate": {
+      "browse": 3,
+      "checkout": 1
+    }
+  },
+  "max_per_epoch": 2
+}

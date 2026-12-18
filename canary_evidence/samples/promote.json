@@ -1,0 +1,121 @@
+{
+  "window": "demo-1",
+  "mix": {
+    "browse": "3/4",
+    "checkout": "1/4"
+  },
+  "threshold": "1/200",
+  "expected": {
+    "control": {
+      "browse": 2,
+      "checkout": 2
+    },
+    "candidate": {
+      "browse": 3,
+      "checkout": 1
+    }
+  },
+  "assignments": [
+    {
+      "window": "demo-1",
+      "id": "ref-b1",
+      "arm": "control",
+      "route": "browse"
+    },
+    {
+      "window": "demo-1",
+      "id": "ref-b2",
+      "arm": "control",
+      "route": "browse"
+    },
+    {
+      "window": "demo-1",
+      "id": "ref-c1",
+      "arm": "control",
+      "route": "checkout"
+    },
+    {
+      "window": "demo-1",
+      "id": "ref-c2",
+      "arm": "control",
+      "route": "checkout"
+    },
+    {
+      "window": "demo-1",
+      "id": "can-b1",
+      "arm": "candidate",
+      "route": "browse"
+    },
+    {
+      "window": "demo-1",
+      "id": "can-b2",
+      "arm": "candidate",
+      "route": "browse"
+    },
+    {
+      "window": "demo-1",
+      "id": "can-b3",
+      "arm": "candidate",
+      "route": "browse"
+    },
+    {
+      "window": "demo-1",
+      "id": "can-c1",
+      "arm": "candidate",
+      "route": "checkout"
+    }
+  ],
+  "observations": [
+    {
+      "window": "demo-1",
+      "id": "ref-b1",
+      "failed": 0
+    },
+    {
+      "window": "demo-1",
+      "id": "ref-b2",
+      "failed": 0
+    },
+    {
+      "window": "demo-1",
+      "id": "ref-c2",
+      "failed": 0
+    },
+    {
+      "window": "demo-1",
+      "id": "can-b2",
+      "failed": 0
+    },
+    {
+      "window": "demo-1",
+      "id": "can-b3",
+      "failed": 0
+    },
+    {
+      "window": "demo-1",
+      "id": "can-c1",
+      "failed": 0
+    }
+  ],
+  "max_per_epoch": 2,
+  "lookups": [
+    {
+      "window": "demo-1",
+      "epoch": 0,
+      "id": "can-b1",
+      "failed": null
+    },
+    {
+      "window": "demo-1",
+      "epoch": 0,
+      "id": "ref-c1",
+      "failed": null
+    },
+    {
+      "window": "demo-1",
+      "epoch": 1,
+      "id": "can-b1",
+      "failed": 0
+    }
+  ]
+}

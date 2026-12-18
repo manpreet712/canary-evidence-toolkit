@@ -1,0 +1,88 @@
+# Canary Evidence Toolkit
+
+Can a canary decision survive the missing outcomes in a fixed request window? This Python toolkit computes the best and worst possible excess failure rate for the candidate, compares four ways to look up unknown outcomes and checks when further reads cannot settle the question.
+
+Use it to review a completed rollout or rehearse a telemetry outage. Everything runs locally. The commands read files, write to the terminal and make no network calls, traffic changes or deployment decisions on your behalf.
+
+## Run a first trial
+
+Use Python 3.10 or later. From the source directory containing this README, run the following commands. No installation, cluster, credentials or third-party runtime packages are needed.
+
+```sh
+python3 -m canary_evidence demo
+python3 -m canary_evidence compare canary_evidence/samples/retry.json
+python3 -m unittest discover -v
+```
+
+For the second command expect these results. Base and Guard count attempted reads of scripted replies. A failed lookup costs a slot.
+
+| Schedule | Decision | Base | Guard | Wider HOLD |
+| --- | --- | ---: | ---: | --- |
+| now | HOLD | 2 | 2 | no |
+| wait | STOP | 1 | 1 | no |
+| fresh | HOLD | 2 | 2 | no |
+| retry | STOP | 3 | 3 | no |
+
+The sample has six known successes and two missing records. After two early misses, a later retry reveals a failed candidate request. Even if the unknown control outcome were also a failure, the candidate would be worse by 1/8, above the limit of 1/200. The later read is a successful lookup of an application failure.
+
+Run the budget sample next. Four returned labels could narrow the interval, yet even the most helpful four cannot settle it. The guard keeps HOLD with zero reads. The baseline records four responses, so it leaves more detail for an operator to inspect.
+
+```sh
+python3 -m canary_evidence compare canary_evidence/samples/budget.json --json
+```
+
+## Read the verdict
+
+Let L and U be the smallest and largest candidate-minus-control failure-rate differences possible for the sealed requests. Both arms use one fixed target route mix. A threshold of 0.005 means half a percentage point.
+
+| Condition | Output | assess exit | Meaning |
+| --- | --- | ---: | --- |
+| U ≤ threshold | PROMOTE | 0 | This one comparison passes for every completion. |
+| L > threshold | STOP | 4 | Every completion exceeds the limit. |
+| L ≤ threshold < U | HOLD | 3 | The missing outcomes could change the verdict. |
+| Input rejected | No verdict | 2 | Repair the input. Never count validation failure as a pass. |
+
+Only the **assess** command uses decision exit codes. The demo, compare and from-csv commands return 0 on successful reporting, regardless of the displayed decisions. No result authorizes a real rollout. Keep statistical checks, latency limits, emergency stops and manual approval independent.
+
+## Bring a window of your own
+
+Start from the CSVs in examples/csv. Use opaque request IDs. Freeze the expected counts independently of the outcome log. If your only evidence is an incomplete list of outcomes, this check has no trustworthy denominator. Never infer the missing assignment counts from that same log.
+
+```sh
+mkdir -p local
+python3 -m canary_evidence from-csv examples/csv/config.json \
+  examples/csv/assignments.csv examples/csv/observations.csv \
+  --lookups examples/csv/lookups.csv > local/window.json
+python3 -m canary_evidence compare local/window.json
+```
+
+For an observation-only assessment, omit the lookup file and set max_per_epoch to 0. The JSON result includes both endpoints as exact fractions, per-cell counts, an attempt history and the reason collection ended. Use --trace only when request identifiers may be logged. To collect more diagnostic detail within the same schedule, choose --no-guard. Use --schedule now, wait, fresh or retry. The default is retry.
+
+```sh
+python3 -m canary_evidence assess canary_evidence/samples/promote.json
+```
+
+The Python interface uses the same input contract.
+
+```python
+from pathlib import Path
+from canary_evidence import compare, evaluate, loads
+
+window = loads(Path("canary_evidence/samples/retry.json").read_text(encoding="utf-8"))
+report = evaluate(window, schedule="retry")
+print(report["final"]["decision"], report["counts"])
+print(compare(window))
+```
+
+## What you can test
+
+- [Inputs, schedules and output fields](docs/contract.md)
+- [The interval calculation and early exit rule](docs/method.md)
+- [A five-minute independent trial](docs/trial.md)
+- [Contributing and reporting findings](CONTRIBUTING.md)
+
+The four replay schedules visit unknown IDs in lexical order. They demonstrate the decision rule and timing choices. They omit learned rankings, actual HTTP calls and controller integrations. Comparing schedules on different inputs does not establish an optimal policy. A HOLD can be the correct result.
+
+## License and attribution
+
+Apache License 2.0. See [LICENSE](LICENSE). Maintainer and independent researcher — Manpreet Singh Sachdeva. OpenAI ChatGPT and Codex assisted with implementation, tests and documentation. No employer affiliation or endorsement is implied.

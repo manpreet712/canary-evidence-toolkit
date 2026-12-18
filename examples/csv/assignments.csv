@@ -1,0 +1,9 @@
+window,id,arm,route
+demo-1,ref-b1,control,browse
+demo-1,ref-b2,control,browse
+demo-1,ref-c1,control,checkout
+demo-1,ref-c2,control,checkout
+demo-1,can-b1,candidate,browse
+demo-1,can-b2,candidate,browse
+demo-1,can-b3,candidate,browse
+demo-1,can-c1,candidate,checkout
