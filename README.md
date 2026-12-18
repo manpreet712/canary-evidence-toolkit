@@ -4,7 +4,14 @@ Can a canary decision survive the missing outcomes in a fixed request window? Th
 
 Use it to review a completed rollout or rehearse a telemetry outage. Everything runs locally. The commands read files, write to the terminal and make no network calls, traffic changes or deployment decisions on your behalf.
 
-## Run a first trial
+## Try it in your browser
+
+[Open the interactive canary replay](https://manpreet712.github.io/canary-evidence-toolkit/). No installation or sign-in is needed. The page replays synthetic examples from v0.1.0 and sends no trial results.
+
+- Choose **Late failure**, then **Show outcome**. Select **See late success** to see how changing a single request outcome changes STOP to PROMOTE.
+- Choose **Four-read limit**, then **See all four reads**. The range narrows, but the decision stays on HOLD. Would those extra records help you diagnose an incident?
+
+## Run a local trial
 
 Use Python 3.10 or later. From the source directory containing this README, run the following commands. No installation, cluster, credentials or third-party runtime packages are needed.
 
