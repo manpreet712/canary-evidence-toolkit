@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Canary decision replay | Canary Evidence Toolkit</title>
+<meta name="description" content="Compare four ways to recover missing canary outcomes. Replay synthetic requests, inspect the failure-rate bounds and see when more reads can change the verdict.">
+<style>
+:root{--paper:#f7f7f0;--ink:#112f33;--dim:#496467;--line:#d4dfd9;--teal:#00675e;--muted:#edf4f0;--gold:#925104;--rust:#962d2d;--rule:#bdcfc7}
+*{box-sizing:border-box}
+body{font:16px/1.46 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper);margin:0;font-variant-numeric:tabular-nums}
+main{max-width:1160px;width:94%;margin:auto;padding:24px 0 32px}
+header,footer,.row,.bar,.buttons,.identity,.choice,.badge,.cap{display:flex;align-items:center;gap:12px}
+.row,header,footer,.bar,.cap{justify-content:space-between;flex-wrap:wrap}
+header{border-bottom:1px solid var(--rule);padding-bottom:16px}
+.identity{font-weight:750;letter-spacing:-.02em;font-size:17px;gap:9px}
+.version,.eyebrow,.num,.code{font-family:ui-monospace,Menlo,Consolas,monospace}
+.eyebrow,.version{font-size:11px;letter-spacing:.105em;text-transform:uppercase;font-weight:650}
+.eyebrow{color:var(--dim)}
+.version{letter-spacing:.02em;text-transform:none;color:var(--dim);font-weight:500}
+h1,h2,h3,p{margin:0}
+h1{font:normal clamp(30px,4.1vw,49px)/1.14 Georgia,serif;letter-spacing:-.034em;margin:23px 0 6px}
+h2{font-size:18px;letter-spacing:-.02em}h3{font-size:15px}
+.lead{font-size:16px;color:var(--dim);max-width:870px}
+button,select{appearance:none;font:inherit;color:inherit;border:1px solid var(--rule);background:#fff;padding:10px 14px;cursor:pointer;border-radius:7px;font-weight:600;font-size:14px;min-height:42px}
+select{appearance:auto;padding:7px}
+button:hover:not(:disabled),select:hover{border-color:var(--teal);background:#edf7f3}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #1382ab;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+.cases{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:22px 0 12px}
+.cases button{display:flex;gap:12px;align-items:center;text-align:left;padding:13px 16px;background:transparent;font-size:15px;font-weight:650}
+.cases .num{font-size:12px;font-weight:500;color:var(--dim)}
+.cases button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.cases button[aria-pressed=true] .num{color:#b4ecda}
+.wrap{border:1px solid var(--rule);background:white;border-radius:12px;overflow:hidden}
+.bar{padding:13px 23px;column-gap:20px;border-bottom:1px solid var(--line);background:#f3f7f3}
+.choice{font-size:14px;font-weight:650;gap:9px;cursor:pointer}
+#guard{width:19px;height:19px;accent-color:var(--teal);margin:0}
+.grid{display:grid;grid-template-columns:minmax(0,1.53fr) minmax(315px,1fr)}
+.left,.right{padding:22px 24px;min-width:0}
+.left{display:flex;flex-direction:column}
+.right{border-left:1px solid var(--line);background:#fcfdfb}
+.badge{color:var(--gold);background:#fff0d4;font-weight:760;letter-spacing:.06em;padding:6px 12px;border-radius:6px;font-size:16px;line-height:1.3;gap:8px}
+.badge:before{content:"";width:9px;height:9px;background:currentcolor;border-radius:50%}
+.STOP{color:var(--rust);background:#ffe7e3}
+.PROMOTE{color:var(--teal);background:#dcf5e9}
+#status{font-size:14px;color:var(--dim)}
+.plot{margin:20px 0 12px}
+#range{font-size:clamp(21px,2.4vw,30px);font-weight:600;letter-spacing:-.035em;margin:3px 0 0}
+#range small{color:var(--dim);font-weight:400;font-size:14px;letter-spacing:0}
+.track{height:26px;background:linear-gradient(to right,#e0f2e9 var(--cut),#f9eae4 var(--cut));border-radius:5px;position:relative;margin:36px 0 7px}
+.band{position:absolute;top:8px;bottom:8px;border-radius:8px;background:#193549}
+.band:before,.band:after{content:"";position:absolute;top:-4px;width:4px;height:18px;background:#193549;border-radius:4px}
+.band:before{left:0}.band:after{right:0}
+.limit{border-left:2px dashed #99390d;position:absolute;top:-6px;bottom:-4px;left:var(--cut)}
+.limit span{position:absolute;top:-21px;left:-1px;transform:translateX(-50%);white-space:nowrap;font-weight:650;font-size:13px;color:#903708}
+.axis{font-size:12px;color:var(--dim)}
+#why{min-height:50px;font-size:16px;line-height:1.46;margin:2px 0 18px}
+.buttons{flex-wrap:wrap;gap:8px;margin-top:auto}
+button.primary{background:var(--teal);border-color:var(--teal);color:white}
+button.primary:hover:not(:disabled){color:white;background:#004e47}
+.hint,.fine,footer{font-size:14px;color:var(--dim)}
+.hint{margin:7px 0 10px;min-height:42px}
+.history{list-style:none;padding:0;margin:10px 0 14px}
+.history li{display:flex;align-items:center;gap:11px;border-top:1px solid var(--line);padding:10px 0;min-height:48px;font-size:14px}
+.history b{display:block;font-weight:650}
+.history .num{display:grid;place-items:center;width:23px;height:23px;color:var(--teal);border-radius:50%;background:#e4f1ec;font-size:12px;flex-shrink:0}
+.history .note{color:var(--dim);font-size:12px;display:block;line-height:1.35}
+.history .reply{font-weight:680;font-size:13px;margin-left:auto}
+.red{color:var(--rust)}.green{color:var(--teal)}
+.history .waiting{color:var(--dim);border-top:1px dashed var(--rule)}
+.history .waiting .num{color:var(--dim);background:#edf0ea}
+#end{font-size:14px;color:var(--dim);line-height:1.45}
+.try{padding:16px 23px;display:flex;align-items:center;justify-content:space-between;gap:16px;background:#e6f2ec;border-top:1px solid #cbdfd6;font-size:15px}
+.try p{max-width:770px}.try button{flex-shrink:0;border-color:#96c2b1;color:#055c50}
+#test{display:block;font-weight:700;color:var(--teal);margin-bottom:2px}
+details{border-bottom:1px solid var(--rule);padding:15px 3px}
+summary{font-weight:650;cursor:pointer}
+details p,details li{font-size:15px;max-width:850px;margin:10px 0;color:#345255}
+details ul{padding-left:20px;margin:0}
+details .code{overflow-wrap:anywhere;white-space:pre-wrap;display:block;background:white;border:1px solid var(--line);padding:12px 15px;border-radius:6px;font-size:13px;margin:10px 0}
+footer{font-size:12px;padding:18px 2px 0;align-items:flex-start}
+a{color:var(--teal);text-underline-offset:3px}
+#download{font-size:13px;min-height:38px}
+#downloadMsg{font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:860px){
+ .grid{grid-template-columns:1fr}.right{border:0;border-top:1px solid var(--line)}
+ .hint,#why{min-height:0}.cases button{padding:10px;gap:7px;font-size:14px}
+ .bar,.left,.right,.try{padding:16px}.history li{min-height:42px;padding:7px 0}
+}
+@media(max-width:625px){
+ main{width:92%;padding-top:16px}.cases{grid-template-columns:1fr 1fr;gap:6px;margin:14px 0 10px}
+ header{gap:6px;padding-bottom:12px}.identity{font-size:15px}.eyebrow{font-size:10px}
+ .lead{font-size:15px}.try{flex-wrap:wrap;gap:10px}h1{margin:17px 0 8px}
+ #why{font-size:15px}.buttons{display:grid;grid-template-columns:1fr 1fr}.buttons button{font-size:13px;padding:9px 7px}
+ .row{gap:6px}.bar{padding:12px 16px}.choice{font-size:13px}
+ .cases button{font-size:13px}#range small{display:block;font-size:13px}
+ #status{font-size:12px}.badge{font-size:14px}.plot{margin-top:17px}
+}
+</style>
+</head>
+<body>
+<main>
+<header><div class="identity"><svg width="27" height="27" viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#0a594f"/><path d="M5 15h5l3-7 3 13 3-8h4" fill="none" stroke="#c2f8dc" stroke-width="2.4" stroke-linejoin="round"/></svg> Canary Evidence <span class="version">v0.1.0</span></div><span class="eyebrow"><a href="https://github.com/manpreet712/canary-evidence-toolkit" target="_blank" rel="noopener noreferrer">Toolkit on GitHub ↗</a> &nbsp; / &nbsp; Synthetic requests</span></header>
+<h1>Can another lookup change the decision?</h1>
+<p class="lead">A canary serves a small share of traffic. Some request outcomes are missing. Step through the lookups to see when the evidence supports promoting the new version, stopping it or waiting.</p>
+<noscript>Open this file in a browser with JavaScript enabled to play the recorded trials.</noscript>
+<div class="cases" role="group" aria-label="Choose a synthetic example">
+<button id="retry" aria-pressed="true"><span class="num">01</span> Late failure</button>
+<button id="promote" aria-pressed="false"><span class="num">02</span> Late success</button>
+<button id="missing" aria-pressed="false"><span class="num">03</span> No reply</button>
+<button id="budget" aria-pressed="false"><span class="num">04</span> Four-read limit</button>
+</div>
+<section class="wrap" aria-label="Interactive replay">
+<div class="bar">
+<label class="choice">Schedule <select id="schedule" aria-label="Lookup schedule">
+<option value="retry">Retry misses</option><option value="now">Read now</option><option value="wait">Wait, then read</option><option value="fresh">New IDs only</option>
+</select></label>
+<label class="choice"><input type="checkbox" id="guard" checked> Skip reads if HOLD cannot change</label>
+</div>
+<div class="grid">
+<div class="left">
+<div aria-live="polite" aria-atomic="true">
+<div class="row"><span id="verdict" class="badge">HOLD</span><span id="status"></span></div>
+<section class="plot" aria-label="Possible excess failure rate">
+<div class="eyebrow">Failure rate of candidate minus control</div>
+<div id="range"></div>
+<div id="track" class="track" aria-hidden="true"><div class="band" id="band"></div><div class="limit"><span>Limit +0.5 pp</span></div></div>
+<div class="row axis" aria-hidden="true"><span id="min"></span><span id="max"></span></div>
+</section>
+<p id="why"></p>
+</div>
+<div class="buttons"><button id="next" class="primary">Next lookup →</button><button id="back">Back</button><button id="finish">Show outcome</button><button id="reset">Reset</button></div>
+</div>
+<aside class="right">
+<div class="cap"><h2>Lookup history</h2><span class="version" id="calls"></span></div>
+<p class="hint" id="hint"></p>
+<ol class="history" id="history"></ol>
+<p id="end"></p>
+</aside>
+</div>
+<div class="try"><p><span id="test">Compare</span><span id="task"></span></p><button id="contrast"></button></div>
+</section>
+<details><summary>How to read the interval</summary>
+<p>The dark bar runs from the smallest to the largest failure-rate difference consistent with the known outcomes. Some values between the two are impossible because each request has only two outcomes. Values are in percentage points (pp). Negative values favor the candidate. The limit is +0.5 pp.</p>
+<ul><li><strong>PROMOTE</strong> if even the highest possible difference is at most +0.5 pp.</li><li><strong>STOP</strong> if even the lowest possible difference is above +0.5 pp.</li><li><strong>HOLD</strong> if both a pass and a stop are still possible.</li></ul>
+<p id="math"></p><p id="exact"></p>
+<p>The assignment counts come from a separate record. These are bounds on a fixed set of requests. They carry no confidence level or guarantee for future traffic. An actual rollout still needs independent safety checks.</p>
+</details>
+<details><summary>How the schedule and read limit work</summary>
+<p>Each lookup can recover one status. An unavailable status still costs a read. The two waves describe order only. They have no fixed duration.</p>
+<ul><li><strong>Read now</strong> and <strong>Wait, then read</strong> spend up to four reads on distinct IDs in just the early or just the late wave.</li><li><strong>New IDs only</strong> tries up to two distinct IDs early and up to two unused IDs later.</li><li><strong>Retry misses</strong> uses the same early wave and gives earlier misses priority over new IDs in the late wave.</li></ul>
+<p>With skipping enabled, the toolkit stops when even the most informative remaining reads cannot settle the comparison. Without skipping, it keeps gathering information until it reaches a verdict, runs out of eligible IDs or spends the budget. A wider interval can mean less detail for diagnosis.</p>
+</details>
+<details><summary>Reproduce this example or save a trial record</summary>
+<p>This page contains the recorded results of 32 runs of the <a href="https://github.com/manpreet712/canary-evidence-toolkit/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">v0.1.0 release</a>. After the page loads, the replay works offline. To verify the selected run, open the extracted source folder containing the README and run the following with Python 3.10 or later.</p>
+<code class="code" id="command"></code>
+<p>The assess command exits with 0 for PROMOTE, 3 for HOLD and 4 for STOP. Exit 2 means invalid input. The trace includes synthetic IDs. Never share a trace from a real service.</p>
+<p>The text record contains only the current synthetic example, your position in the replay and questions for reflection. Nothing is submitted. Keep any operational information private.</p>
+<button id="download">Save trial record (.txt)</button> <span id="downloadMsg" role="status"></span>
+</details>
+<footer><span>Manpreet Singh Sachdeva, independent researcher. Built with AI assistance.</span><span>The replay runs locally. It sends no trial results and takes no deployment actions.</span></footer>
+</main>
+<script id="data" type="application/json">{"promote":{"ids":{"ref-b1":["control","browse"],"ref-b2":["control","browse"],"ref-c1":["control","checkout"],"ref-c2":["control","checkout"],"can-b1":["candidate","browse"],"can-b2":["candidate","browse"],"can-b3":["candidate","browse"],"can-c1":["candidate","checkout"]},"runs":{"now":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"wait":{"guarded":{"attempts":[{"epoch":1,"failed":0,"lower":"-1/8","upper":"0","decision":"PROMOTE","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":1,"hits":1,"misses":0}},"base":{"attempts":[{"epoch":1,"failed":0,"lower":"-1/8","upper":"0","decision":"PROMOTE","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":1,"hits":1,"misses":0}}},"fresh":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"retry":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":0,"lower":"-1/8","upper":"0","decision":"PROMOTE","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":3,"hits":1,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":0,"lower":"-1/8","upper":"0","decision":"PROMOTE","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":3,"hits":1,"misses":2}}}},"initial":{"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"cells":[{"arm":"candidate","route":"browse","assigned":3,"failures":0,"missing":1},{"arm":"candidate","route":"checkout","assigned":1,"failures":0,"missing":0},{"arm":"control","route":"browse","assigned":2,"failures":0,"missing":0},{"arm":"control","route":"checkout","assigned":2,"failures":0,"missing":1}]}},"retry":{"ids":{"ref-b1":["control","browse"],"ref-b2":["control","browse"],"ref-c1":["control","checkout"],"ref-c2":["control","checkout"],"can-b1":["candidate","browse"],"can-b2":["candidate","browse"],"can-b3":["candidate","browse"],"can-c1":["candidate","checkout"]},"runs":{"now":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"wait":{"guarded":{"attempts":[{"epoch":1,"failed":1,"lower":"1/8","upper":"1/4","decision":"STOP","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":1,"hits":1,"misses":0}},"base":{"attempts":[{"epoch":1,"failed":1,"lower":"1/8","upper":"1/4","decision":"STOP","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":1,"hits":1,"misses":0}}},"fresh":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"retry":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":1,"lower":"1/8","upper":"1/4","decision":"STOP","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":3,"hits":1,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":1,"lower":"1/8","upper":"1/4","decision":"STOP","unresolved":1,"id":"can-b1"}],"reason":"decided","counts":{"limit":4,"calls":3,"hits":1,"misses":2}}}},"initial":{"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"cells":[{"arm":"candidate","route":"browse","assigned":3,"failures":0,"missing":1},{"arm":"candidate","route":"checkout","assigned":1,"failures":0,"missing":0},{"arm":"control","route":"browse","assigned":2,"failures":0,"missing":0},{"arm":"control","route":"checkout","assigned":2,"failures":0,"missing":1}]}},"missing":{"ids":{"ref-b1":["control","browse"],"ref-b2":["control","browse"],"ref-c1":["control","checkout"],"ref-c2":["control","checkout"],"can-b1":["candidate","browse"],"can-b2":["candidate","browse"],"can-b3":["candidate","browse"],"can-c1":["candidate","checkout"]},"runs":{"now":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"wait":{"guarded":{"attempts":[{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"fresh":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"no_eligible_reads","counts":{"limit":4,"calls":2,"hits":0,"misses":2}}},"retry":{"guarded":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":0,"misses":4}},"base":{"attempts":[{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":0,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"can-b1"},{"epoch":1,"failed":null,"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"id":"ref-c1"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":0,"misses":4}}}},"initial":{"lower":"-1/8","upper":"1/4","decision":"HOLD","unresolved":2,"cells":[{"arm":"candidate","route":"browse","assigned":3,"failures":0,"missing":1},{"arm":"candidate","route":"checkout","assigned":1,"failures":0,"missing":0},{"arm":"control","route":"browse","assigned":2,"failures":0,"missing":0},{"arm":"control","route":"checkout","assigned":2,"failures":0,"missing":1}]}},"budget":{"ids":{"a1":["control","store"],"a2":["control","store"],"a3":["control","store"],"a4":["control","store"],"a5":["control","store"],"a6":["control","store"],"b1":["candidate","store"],"b2":["candidate","store"],"b3":["candidate","store"],"b4":["candidate","store"],"b5":["candidate","store"],"b6":["candidate","store"]},"runs":{"now":{"guarded":{"attempts":[],"reason":"insufficient_budget","counts":{"limit":4,"calls":0,"hits":0,"misses":0}},"base":{"attempts":[{"epoch":0,"failed":0,"lower":"-2/3","upper":"5/6","decision":"HOLD","unresolved":9,"id":"a1"},{"epoch":0,"failed":0,"lower":"-1/2","upper":"5/6","decision":"HOLD","unresolved":8,"id":"a2"},{"epoch":0,"failed":0,"lower":"-1/3","upper":"5/6","decision":"HOLD","unresolved":7,"id":"a3"},{"epoch":0,"failed":0,"lower":"-1/6","upper":"5/6","decision":"HOLD","unresolved":6,"id":"a4"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":4,"misses":0}}},"wait":{"guarded":{"attempts":[],"reason":"insufficient_budget","counts":{"limit":4,"calls":0,"hits":0,"misses":0}},"base":{"attempts":[{"epoch":1,"failed":0,"lower":"-2/3","upper":"5/6","decision":"HOLD","unresolved":9,"id":"a1"},{"epoch":1,"failed":0,"lower":"-1/2","upper":"5/6","decision":"HOLD","unresolved":8,"id":"a2"},{"epoch":1,"failed":0,"lower":"-1/3","upper":"5/6","decision":"HOLD","unresolved":7,"id":"a3"},{"epoch":1,"failed":0,"lower":"-1/6","upper":"5/6","decision":"HOLD","unresolved":6,"id":"a4"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":4,"misses":0}}},"fresh":{"guarded":{"attempts":[],"reason":"insufficient_budget","counts":{"limit":4,"calls":0,"hits":0,"misses":0}},"base":{"attempts":[{"epoch":0,"failed":0,"lower":"-2/3","upper":"5/6","decision":"HOLD","unresolved":9,"id":"a1"},{"epoch":0,"failed":0,"lower":"-1/2","upper":"5/6","decision":"HOLD","unresolved":8,"id":"a2"},{"epoch":1,"failed":0,"lower":"-1/3","upper":"5/6","decision":"HOLD","unresolved":7,"id":"a3"},{"epoch":1,"failed":0,"lower":"-1/6","upper":"5/6","decision":"HOLD","unresolved":6,"id":"a4"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":4,"misses":0}}},"retry":{"guarded":{"attempts":[],"reason":"insufficient_budget","counts":{"limit":4,"calls":0,"hits":0,"misses":0}},"base":{"attempts":[{"epoch":0,"failed":0,"lower":"-2/3","upper":"5/6","decision":"HOLD","unresolved":9,"id":"a1"},{"epoch":0,"failed":0,"lower":"-1/2","upper":"5/6","decision":"HOLD","unresolved":8,"id":"a2"},{"epoch":1,"failed":0,"lower":"-1/3","upper":"5/6","decision":"HOLD","unresolved":7,"id":"a3"},{"epoch":1,"failed":0,"lower":"-1/6","upper":"5/6","decision":"HOLD","unresolved":6,"id":"a4"}],"reason":"budget_spent","counts":{"limit":4,"calls":4,"hits":4,"misses":0}}}},"initial":{"lower":"-5/6","upper":"5/6","decision":"HOLD","unresolved":10,"cells":[{"arm":"candidate","route":"store","assigned":6,"failures":0,"missing":5},{"arm":"control","route":"store","assigned":6,"failures":0,"missing":5}]}}}</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const put=(id,t)=>{el(id).textContent=t};
+const data=JSON.parse(el("data").textContent);
+const scenarios=["retry","promote","missing","budget"];
+const hint={
+ retry:"Try up to two IDs now. Retry misses first in the second wave, then try unused IDs if space remains.",
+ now:"Check each missing ID once in the early wave.",
+ wait:"Check each missing ID once in the late wave.",
+ fresh:"In the second wave, read only IDs you have not already tried."
+};
+let key="retry",index=0;
+const sched=()=>el("schedule").value;
+const guarded=()=>el("guard").checked;
+const active=()=>data[key].runs[sched()][guarded()?"guarded":"base"];
+const state=()=>index?active().attempts[index-1]:data[key].initial;
+const value=s=>{let [a,b=1]=s.split("/");return 100*Number(a)/Number(b)};
+const pp=s=>{const x=value(s);return (x>0?"+":x<0?"−":"")+String(+Math.abs(x).toFixed(2))};
+function resolution(r,x,done){
+ if(x.decision==="STOP")return "Even if the missing control request failed, the candidate’s failure rate would still be 12.5 points higher. That exceeds the limit.";
+ if(x.decision==="PROMOTE")return "The candidate request succeeded. Even if the missing control request also succeeded, the rates would be equal. This comparison passes.";
+ if(key==="budget"){
+  if(!index&&guarded())return "Each read can shift one end by 1/6, about 16.67 points. Even four ideal replies would leave the limit inside the range. The guard skips all four.";
+  if(!index)return "Ten outcomes are missing. Recover four control outcomes to see how much of the uncertainty they remove.";
+  if(done)return "Four control successes narrow the range. Six outcomes remain unknown, so the comparison still cannot justify a pass or stop.";
+  return "A control success raises the lower bound. The upper bound stays fixed because it already assumed every unknown control request succeeded.";
+ }
+ if(!index)return "Six requests succeeded. One candidate result and one control result are missing. Either version could still have the lower failure rate.";
+ if(done)return "No lookup returned an outcome. A missing record counts as an attempted read and gives no evidence of success or failure.";
+ return "The lookup returned no record. Neither bound has changed. The application request itself may have succeeded or failed.";
+}
+function draw(){
+ const c=data[key],r=active(),limit=r.counts.limit,done=index===r.attempts.length;
+ const x=state(),budget=key==="budget",span=budget?100:30;
+ scenarios.forEach(k=>el(k).setAttribute("aria-pressed",String(k===key)));
+ put("verdict",x.decision);
+ el("verdict").className="badge "+x.decision;
+ put("status",x.unresolved+" of "+(budget?12:8)+" outcomes missing");
+ el("range").innerHTML=pp(x.lower)+" to "+pp(x.upper)+" <small>percentage points</small>";
+ const pos=v=>(v+span)*50/span;
+ el("track").style.setProperty("--cut",pos(.5)+"%");
+ el("band").style.left=pos(value(x.lower))+"%";
+ el("band").style.width=pos(value(x.upper))-pos(value(x.lower))+"%";
+ put("min","−"+span+" pp");put("max","+"+span+" pp");
+ put("why",resolution(r,x,done));
+ put("calls",index+" / "+limit+" reads");
+ put("hint",hint[sched()]);
+ let list="";
+ for(let i=0;i<index;i++){
+  const a=r.attempts[i], [arm,route]=c.ids[a.id];
+  const label=arm==="control"?"Control":"Candidate";
+  const reply=a.failed===null?"No record":a.failed?"Failure":"Success";
+  const color=a.failed===null?"":a.failed?"red":"green";
+  list+='<li><span class="num">'+(i+1)+'</span><div><b>'+label+' / '+route+'</b><span class="note">'+(a.epoch?"Late":"Early")+' wave · '+a.id+'</span></div><span class="reply '+color+'">'+reply+'</span></li>';
+ }
+ if(!done)list+='<li class="waiting"><span class="num">'+(index+1)+'</span>Next lookup ready</li>';
+ if(done&&!index)list+='<li class="waiting">No reads needed to rule out a decision.</li>';
+ el("history").innerHTML=list;
+ const causes={decided:"The evidence settled this comparison.",insufficient_budget:"The budget is too small to reach a definite verdict.",budget_spent:"All four reads were used.",no_eligible_reads:"No eligible request remains in this schedule."};
+ put("end",done?causes[r.reason]:index?"A lookup uses one slot, even when it returns no record.":"Select Next lookup to reveal one reply at a time.");
+ for(const id of ["next","finish"])el(id).disabled=done;
+ for(const id of ["back","reset"])el(id).disabled=index===0;
+ let task,cta;
+ if(budget){
+  task=guarded()?"Would four additional statuses help you diagnose a problem even if the verdict stays on HOLD?":"Compare the narrower range with the result when the guard skips all four reads.";
+  cta=guarded()?"See all four reads":"Skip all four";
+ }else if(key==="missing"){
+  task="Retrying costs four reads here. Would you still retry if the outcome source might recover?";
+  cta=sched()==="retry"?"Compare one wave":"Compare retries";
+ }else if(["now","fresh"].includes(sched())){
+  task="Both missing requests were checked early. What happens if you try the same IDs later?";
+  cta="Try a later retry";
+ }else{
+  task="Keep the schedule fixed and change just one candidate result. Compare the final decision.";
+  cta=key==="retry"?"See late success":"See late failure";
+ }
+ put("task",task);put("contrast",cta);
+ put("math",budget?"The candidate and control each have six requests and one known success at the start. Each unknown contributes 1/6 to one end of the range. Four returned statuses can move one end by at most 4/6.":"Browse carries 75% of the target traffic and checkout carries 25%. The missing candidate browse request has weight 0.75 ÷ 3 = 1/4. The missing control checkout request has weight 0.25 ÷ 2 = 1/8. These weights give a starting range of −1/8 to +1/4.");
+ put("exact","At this step the exact bounds are ["+x.lower+", "+x.upper+"] in rate units. Compare these with 1/200. The chart rounds to two decimal places when needed.");
+ put("command","python3 -m canary_evidence assess canary_evidence/samples/"+key+".json --schedule "+sched()+" --trace"+(guarded()?"":" --no-guard"));
+ put("downloadMsg","");
+}
+function start(k){key=k;index=0;draw()}
+function end(){index=active().attempts.length;draw()}
+for(const k of scenarios)el(k).onclick=()=>start(k);
+el("next").onclick=()=>{index=Math.min(index+1,active().attempts.length);draw()};
+el("back").onclick=()=>{index=Math.max(index-1,0);draw()};
+el("reset").onclick=()=>start(key);
+el("finish").onclick=end;
+el("schedule").onchange=el("guard").onchange=()=>start(key);
+el("contrast").onclick=()=>{
+ if(key==="budget")el("guard").checked=!guarded();
+ else if(key==="missing")el("schedule").value=sched()==="retry"?"now":"retry";
+ else if(["now","fresh"].includes(sched()))el("schedule").value="retry";
+ else key=key==="retry"?"promote":"retry";
+ end();
+};
+function record(){
+ const x=state(),r=active();
+ return ["Canary Evidence Toolkit v0.1.0","Synthetic browser replay only. No production traffic or deployment action.",
+ "Example "+key+".json","Schedule "+sched()+". Guard "+(guarded()?"on":"off")+".",
+ (index===r.attempts.length?"Complete":"Partial")+" replay at "+index+" of 4 allowed reads.",
+ "Verdict at this step "+x.decision+". Bounds ["+x.lower+", "+x.upper+"] in rate units. Threshold 1/200.",
+ "Unresolved outcomes "+x.unresolved+".",...r.attempts.slice(0,index).map((a,i)=>(i+1)+". "+a.id+" / wave "+a.epoch+" / "+(a.failed==null?"no record":a.failed?"failure":"success")),
+ "","Reproduce the full run from the v0.1.0 source folder",el("command").textContent,"",
+ "What did you expect before looking at the results?","What changed your mind, if anything?",
+ "When would more lookups help diagnosis?","Could you count assignments independently of outcomes?",
+ "Keep all operational details private."].join("\n")+"\n";
+}
+el("download").onclick=()=>{
+ const url=URL.createObjectURL(new Blob([record()],{type:"text/plain;charset=utf-8"}));
+ const a=document.createElement("a");a.href=url;a.download="Canary-"+key+"-"+sched()+"-step-"+index+".txt";
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500);
+ put("downloadMsg","Download requested. Check your downloads folder.");
+};
+draw();
+</script>
+</body>
+</html>
