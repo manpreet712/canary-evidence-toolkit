@@ -8,6 +8,8 @@ In the lab, distinguish a fleet that received no candidate requests from one wit
 
 Use the Python toolkit to review a completed rollout or rehearse a telemetry outage. The evaluator reads local data and makes no network calls, traffic changes or deployment decisions.
 
+**[Compare an Argo Rollouts analysis with request outcomes](examples/argo/README.md)** from a source checkout. See why a completed analysis can say `Successful` while two unresolved requests leave the evidence at `HOLD`. The comparison is a report only.
+
 ## Check a rollout without request IDs
 
 Use a virtual environment with Python 3.10 or newer. Install the release wheel directly from GitHub and try the bundled synthetic window.

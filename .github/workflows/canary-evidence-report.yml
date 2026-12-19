@@ -20,3 +20,5 @@ jobs:
         run: python3 -B -m unittest discover -v
       - name: Summarize the four synthetic windows
         run: python3 -B -m examples.ci.report --job-summary
+      - name: Compare a synthetic Argo analysis with its request window (report only)
+        run: python3 -B -m examples.argo.compare --sample
