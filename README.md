@@ -1,8 +1,12 @@
 # Canary Evidence Toolkit
 
-Can a canary decision survive the missing outcomes in a fixed request window? This Python toolkit computes the best and worst possible excess failure rate for the candidate, compares four ways to look up unknown outcomes and checks when further reads cannot settle the question.
+Would you promote a canary if every visible request succeeded but some outcomes were missing? Compare the best and worst possible failure rates for the candidate relative to the control. Find out when further lookups can change the decision.
 
-Use it to review a completed rollout or rehearse a telemetry outage. The evaluator reads local data and makes no network calls, traffic changes or deployment decisions.
+**[Try the five-minute lab on Killercoda](https://killercoda.com/manpreet712/scenario/canary-evidence)** · [Run the lab offline](https://github.com/manpreet712/deadline-warning-audit-toolkit/tree/killercoda/canary-evidence) · [Share trial feedback](https://github.com/manpreet712/canary-evidence-toolkit/issues/new?template=trial.yml)
+
+In the lab, distinguish a fleet that received no candidate requests from one with a missing result. You can also [try the interactive replay](https://manpreet712.github.io/canary-evidence-toolkit/) without signing in.
+
+Use the Python toolkit to review a completed rollout or rehearse a telemetry outage. The evaluator reads local data and makes no network calls, traffic changes or deployment decisions.
 
 ## Review a canary in five minutes
 
@@ -18,7 +22,7 @@ The [report guide](examples/ci/README.md) covers local use with your own data an
 
 Try the [fleet coverage exercise](examples/coverage/README.md) to decide when to retrieve a missing outcome and when to collect a new window. Use a private copy of the [review record](DECISION.md) to document your decision.
 
-## Try it in your browser
+## Explore the interactive replay
 
 [Open the interactive canary replay](https://manpreet712.github.io/canary-evidence-toolkit/). No installation or sign-in is needed. The page replays synthetic examples from v0.1.0 and sends no trial results.
 
@@ -103,6 +107,12 @@ print(compare(window))
 - [Contributing and reporting findings](CONTRIBUTING.md)
 
 The four replay schedules visit unknown IDs in lexical order. They demonstrate the decision rule and timing choices. They omit learned rankings, actual HTTP calls and controller integrations. Comparing schedules on different inputs does not establish an optimal policy. A HOLD can be the correct result.
+
+## Share a trial result
+
+Would one more lookup change your rollout decision or help you diagnose a failure? [Open the optional feedback form](https://github.com/manpreet712/canary-evidence-toolkit/issues/new?template=trial.yml) to report a result, a disagreement or a blocker. An unchanged decision is useful too.
+
+GitHub issues are public. Keep real records private and use synthetic examples for any reproduction. The form distinguishes a practice run from first or repeat use on your own inputs.
 
 ## License and attribution
 

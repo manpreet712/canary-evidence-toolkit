@@ -10,6 +10,8 @@ Use the supplied fixtures only. Keep the output local. Participation is voluntar
 
 ## Optional report
 
+[Open the public feedback form](https://github.com/manpreet712/canary-evidence-toolkit/issues/new?template=trial.yml) if you would like to share a short, synthetic example.
+
 Record your Python version, operating system family, toolkit version, sample, expected outcome, observed outcome, and what you found useful or confusing. Note if the method cannot apply because you lack independent denominator counts. For a defect, supply the smallest synthetic reproduction you can.
 
 If you share a report, remove all private identifiers and operational details first. Do not attach real ledgers, API responses or environment files. Label a sample-only trial accurately. It does not establish adoption in a live service.

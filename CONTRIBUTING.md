@@ -1,5 +1,7 @@
 # Contributing
 
+[Share trial feedback](https://github.com/manpreet712/canary-evidence-toolkit/issues/new?template=trial.yml) if you tried the lab, used your own inputs or could not complete a review. Tell us what surprised you and what stayed the same. The form creates a public GitHub issue. Use only synthetic details and leave private records on your machine.
+
 A small synthetic case that challenges the evidence assumptions is especially helpful. Describe the decision you expected, the budget and the actual result. Examples that remain unresolved are welcome.
 
 Use Python 3.10 or newer. Run the sample matrix and the full test suite from the repository root.

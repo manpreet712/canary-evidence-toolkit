@@ -1,0 +1,54 @@
+name: Trial feedback
+description: Share a result, a limitation or a reason you could not finish.
+title: "[Trial] Canary Evidence"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** You can describe a decision in general terms. Use only synthetic data in examples.
+        Leave out logs, files, credentials, names, internal identifiers and private data.
+        Unchanged decisions, disagreements and blocked trials are welcome.
+  - type: dropdown
+    id: context
+    attributes:
+      label: What did you try?
+      options:
+        - A supplied example
+        - An interactive lab or demo
+        - My own synthetic example
+        - My first review using my own authorized data
+        - Another review using my own authorized data
+        - I could not complete a trial
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or scenario
+      description: If known, name the lab, example or version. For a local problem, include the Python version and operating system.
+      placeholder: "For example, budget.json or the canary lab"
+  - type: dropdown
+    id: decision
+    attributes:
+      label: How did the result affect your decision?
+      options:
+        - I kept my original decision
+        - I changed my decision
+        - I need more evidence
+        - The method did not fit my use case
+        - I was practicing without a decision to make
+        - I could not complete the trial
+    validations:
+      required: true
+  - type: input
+    id: observation
+    attributes:
+      label: What happened?
+      description: Compare your expectation with the result in one sentence, or tell us what got in the way.
+    validations:
+      required: true
+  - type: input
+    id: next-step
+    attributes:
+      label: Would extra lookups help with diagnosis?
+      description: What would you do differently, if anything, if you recovered one more outcome?
