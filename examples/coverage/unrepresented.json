@@ -1,0 +1,100 @@
+{
+  "window": "fleet-unrepresented",
+  "mix": {
+    "standard": "3/4",
+    "new": "1/4"
+  },
+  "threshold": "1/200",
+  "expected": {
+    "control": {
+      "standard": 3,
+      "new": 1
+    },
+    "candidate": {
+      "standard": 3,
+      "new": 0
+    }
+  },
+  "assignments": [
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-1",
+      "arm": "control",
+      "route": "standard"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-2",
+      "arm": "control",
+      "route": "standard"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-3",
+      "arm": "control",
+      "route": "standard"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-new-1",
+      "arm": "control",
+      "route": "new"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-1",
+      "arm": "candidate",
+      "route": "standard"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-2",
+      "arm": "candidate",
+      "route": "standard"
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-3",
+      "arm": "candidate",
+      "route": "standard"
+    }
+  ],
+  "observations": [
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-1",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-2",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-standard-3",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "control-new-1",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-1",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-2",
+      "failed": 0
+    },
+    {
+      "window": "fleet-unrepresented",
+      "id": "candidate-standard-3",
+      "failed": 0
+    }
+  ],
+  "max_per_epoch": 0
+}

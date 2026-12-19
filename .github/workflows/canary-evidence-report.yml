@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Canary evidence rehearsal (report only)
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Verify the reporting contract
+        run: python3 -B -m unittest discover -v
+      - name: Summarize the four synthetic windows
+        run: python3 -B -m examples.ci.report --job-summary

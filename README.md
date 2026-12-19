@@ -2,7 +2,21 @@
 
 Can a canary decision survive the missing outcomes in a fixed request window? This Python toolkit computes the best and worst possible excess failure rate for the candidate, compares four ways to look up unknown outcomes and checks when further reads cannot settle the question.
 
-Use it to review a completed rollout or rehearse a telemetry outage. Everything runs locally. The commands read files, write to the terminal and make no network calls, traffic changes or deployment decisions on your behalf.
+Use it to review a completed rollout or rehearse a telemetry outage. The evaluator reads local data and makes no network calls, traffic changes or deployment decisions.
+
+## Review a canary in five minutes
+
+**[Read the sample report](examples/ci/summary.md)** or reproduce it from this repository's root with Python 3.10 or later. No installation or credentials are required.
+
+```sh
+python3 -B -m examples.ci.report
+```
+
+Compare the two **budget** rows. Four extra reads reduce the missing outcomes from ten to six. Both rows still say HOLD. Would those reads change your next diagnostic step?
+
+The [report guide](examples/ci/README.md) covers local use with your own data and an optional manual GitHub Actions job for synthetic samples. A successful job means the report ran. Keep deployment approval separate.
+
+Try the [fleet coverage exercise](examples/coverage/README.md) to decide when to retrieve a missing outcome and when to collect a new window. Use a private copy of the [review record](DECISION.md) to document your decision.
 
 ## Try it in your browser
 
