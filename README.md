@@ -21,6 +21,18 @@ canary-evidence counts --sample
 
 [Try the four-row CSV](examples/counts/README.md) or supply exact totals for a closed window using `canary-evidence counts config.json window.csv --json`. Use independent assignment counts. The aggregate check cannot replay per-request lookups. Use `canary-evidence-report` for the four request-level examples.
 
+The [Canary Evidence GitHub Action](https://github.com/marketplace/actions/canary-evidence) runs this comparison inside a Linux job. Once both files are in the workspace, add this step pinned to the v1.0.0 commit.
+
+```yaml
+- name: Check canary counts
+  uses: manpreet712/canary-evidence-action@98dd091979179af2de20422cf5c808e1b2f19321 # v1.0.0
+  with:
+    config: evidence/config.json
+    counts: evidence/window.csv
+```
+
+Only PROMOTE passes the step. See the [security policy](SECURITY.md) for handling sensitive rollout data and reporting a concern privately.
+
 ## Review a canary in five minutes
 
 **[Read the sample report](examples/ci/summary.md)** or reproduce it from this repository's root with Python 3.10 or later. No installation or credentials are required.
