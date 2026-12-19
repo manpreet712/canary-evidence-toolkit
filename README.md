@@ -22,6 +22,8 @@ The [report guide](examples/ci/README.md) covers local use with your own data an
 
 Try the [fleet coverage exercise](examples/coverage/README.md) to decide when to retrieve a missing outcome and when to collect a new window. Use a private copy of the [review record](DECISION.md) to document your decision.
 
+**[Review a canary in GitLab CI or Jenkins](examples/ci/JUNIT.md)**. See how a test view represents HOLD and why the job exits with a nonzero status.
+
 ## Explore the interactive replay
 
 [Open the interactive canary replay](https://manpreet712.github.io/canary-evidence-toolkit/). No installation or sign-in is needed. The page replays synthetic examples from v0.1.0 and sends no trial results.
