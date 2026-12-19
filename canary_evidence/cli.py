@@ -9,6 +9,7 @@ from pathlib import Path
 import sys
 
 from . import __version__
+from .counts import _assess_files
 from .evaluator import SCHEDULES, compare, evaluate
 from .schema import loads, validate
 
@@ -79,6 +80,12 @@ def main(argv=None):
     assess.add_argument("--schedule", choices=SCHEDULES, default="retry")
     assess.add_argument("--no-guard", action="store_true", help="continue collecting diagnostic evidence")
     assess.add_argument("--trace", action="store_true", help="include individual request IDs in output")
+    counts = commands.add_parser("counts", allow_abbrev=False,
+                                 help="assess an exact aggregate window without request IDs")
+    counts.add_argument("config", type=Path, nargs="?", help="JSON plan with expected totals")
+    counts.add_argument("window", type=Path, nargs="?", help="one CSV row per arm and route")
+    counts.add_argument("--sample", action="store_true", help="use packaged synthetic counts")
+    counts.add_argument("--json", action="store_true", help="include per-route totals in JSON")
     both = commands.add_parser("compare", help="compare schedules and guard on/off, no IDs")
     both.add_argument("fixture", help="window JSON file or - for stdin")
     both.add_argument("--json", action="store_true")
@@ -104,6 +111,27 @@ def main(argv=None):
                               guard=not args.no_guard, trace=args.trace)
             _print(result)
             return EXITS[result["final"]["decision"]]
+        elif args.command == "counts":
+            if args.sample:
+                if args.config is not None or args.window is not None:
+                    counts.error("choose --sample or two local files")
+                path = files("canary_evidence") / "samples" / "counts"
+                config, window = path / "config.json", path / "window.csv"
+            else:
+                if args.config is None or args.window is None:
+                    counts.error("supply CONFIG WINDOW.csv or --sample")
+                config, window = args.config, args.window
+            try:
+                result = _assess_files(config, window)
+            except (OSError, UnicodeError, json.JSONDecodeError, csv.Error, RecursionError):
+                print("Cannot read counts. Check the paths, UTF-8 JSON and CSV.", file=sys.stderr)
+                return 2
+            if args.json:
+                _print(result)
+            else:
+                print("{decision}  excess [{lower}, {upper}]  threshold {threshold}"
+                      "  unresolved {unresolved}".format(**result))
+            return EXITS[result["decision"]]
         elif args.command == "compare":
             reports = compare(_read(args.fixture))
             if args.json:

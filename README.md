@@ -8,6 +8,19 @@ In the lab, distinguish a fleet that received no candidate requests from one wit
 
 Use the Python toolkit to review a completed rollout or rehearse a telemetry outage. The evaluator reads local data and makes no network calls, traffic changes or deployment decisions.
 
+## Check a rollout without request IDs
+
+Use a virtual environment with Python 3.10 or newer. Install the release wheel directly from GitHub and try the bundled synthetic window.
+
+```sh
+python3 -m pip install --no-deps https://github.com/manpreet712/canary-evidence-toolkit/releases/download/v0.2.0/canary_evidence_toolkit-0.2.0-py3-none-any.whl
+canary-evidence counts --sample
+```
+
+**Expect HOLD and exit 3.** All 398 visible requests succeeded. Two candidate checkout outcomes are unknown. The possible excess failure rate ranges from 0% to 1%, crossing the 0.5% limit. One more confirmed success would bring the upper bound down to the limit.
+
+[Try the four-row CSV](examples/counts/README.md) or supply exact totals for a closed window using `canary-evidence counts config.json window.csv --json`. Use independent assignment counts. The aggregate check cannot replay per-request lookups. Use `canary-evidence-report` for the four request-level examples.
+
 ## Review a canary in five minutes
 
 **[Read the sample report](examples/ci/summary.md)** or reproduce it from this repository's root with Python 3.10 or later. No installation or credentials are required.
@@ -62,14 +75,14 @@ python3 -m canary_evidence compare canary_evidence/samples/budget.json --json
 
 Let L and U be the smallest and largest candidate-minus-control failure-rate differences possible for the sealed requests. Both arms use one fixed target route mix. A threshold of 0.005 means half a percentage point.
 
-| Condition | Output | assess exit | Meaning |
+| Condition | Output | Exit | Meaning |
 | --- | --- | ---: | --- |
 | U ≤ threshold | PROMOTE | 0 | This one comparison passes for every completion. |
 | L > threshold | STOP | 4 | Every completion exceeds the limit. |
 | L ≤ threshold < U | HOLD | 3 | The missing outcomes could change the verdict. |
 | Input rejected | No verdict | 2 | Repair the input. Never count validation failure as a pass. |
 
-Only the **assess** command uses decision exit codes. The demo, compare and from-csv commands return 0 on successful reporting, regardless of the displayed decisions. No result authorizes a real rollout. Keep statistical checks, latency limits, emergency stops and manual approval independent.
+The **assess** and **counts** commands and the JUnit adapter use decision exit codes. The demo, compare and from-csv commands return 0 on successful reporting, regardless of the displayed decisions. No result authorizes a real rollout. Keep statistical checks, latency limits, emergency stops and manual approval independent.
 
 ## Bring a window of your own
 

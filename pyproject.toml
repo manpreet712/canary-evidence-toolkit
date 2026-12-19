@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "canary-evidence-toolkit"
-version = "0.1.0"
-description = "Check finite-window canary decisions under missing binary outcomes and bounded retrieval."
+version = "0.2.0"
+description = "Check how missing outcomes affect a canary decision using aggregate counts or request-level evidence."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = []
@@ -13,12 +13,26 @@ authors = [{name = "Manpreet Singh Sachdeva"}]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 keywords = ["canary", "progressive-delivery", "sre", "telemetry"]
+classifiers = [
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Software Development :: Testing",
+    "Topic :: System :: Monitoring",
+]
+
+[project.urls]
+Repository = "https://github.com/manpreet712/canary-evidence-toolkit"
+Documentation = "https://github.com/manpreet712/canary-evidence-toolkit/blob/main/docs/contract.md"
+Issues = "https://github.com/manpreet712/canary-evidence-toolkit/issues"
+Changelog = "https://github.com/manpreet712/canary-evidence-toolkit/blob/main/CHANGELOG.md"
 
 [project.scripts]
+canary-evidence-junit = "canary_evidence.junit:main"
+canary-evidence-report = "canary_evidence.report:main"
 canary-evidence = "canary_evidence.cli:main"
 
 [tool.setuptools]
 packages = ["canary_evidence"]
+include-package-data = false
 
 [tool.setuptools.package-data]
-canary_evidence = ["samples/*.json"]
+canary_evidence = ["samples/*.json", "samples/counts/*.json", "samples/counts/*.csv"]

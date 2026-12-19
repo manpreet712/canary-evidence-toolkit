@@ -4,7 +4,9 @@
 
 ## Run locally
 
-Use Python 3.10 or later from the root of the current source tree. The example needs no packages, service account, cluster or network access. It uses the existing v0.1.0 evaluator. The standalone release wheel does not include this example.
+Use Python 3.10 or later. The report runs offline without a service account or cluster. If you installed the 0.2.0 wheel, run `canary-evidence-report` from any directory. The four synthetic windows ship with the package. To inspect your own JSON file, run `canary-evidence-report /path/to/window.json`. For aggregate CSV and decision exit codes, use the [JUnit command](JUNIT.md#check-aggregate-counts).
+
+From the root of a source checkout, run the same report with the following command.
 
 ```sh
 python3 -B -m examples.ci.report

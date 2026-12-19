@@ -1,6 +1,10 @@
 # Window contract
 
-Inputs are UTF-8 JSON objects. Supply a single immutable window and its own outcome ledger. The combination of service, rollout revision, step and time range should identify a window unambiguously. Scope one ID to one assigned request in the window.
+For exact counts without request IDs, use the [aggregate CSV contract](../examples/counts/README.md). That path accepts only window, mix, threshold and expected in the JSON configuration, plus one count row per arm and route. It reports a single interval without recovery or scheduling.
+
+## Request-level window
+
+Request-level inputs are UTF-8 JSON objects. Supply a single immutable window and its own outcome ledger. The combination of service, rollout revision, step and time range should identify a window unambiguously. Scope one ID to one assigned request in the window.
 
 | Field | Required value |
 | --- | --- |

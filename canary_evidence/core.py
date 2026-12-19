@@ -51,6 +51,11 @@ def interval(mix, threshold, assignments, known):
             failures[cell] += known[key]
         else:
             missing[cell] += 1
+    return _count_interval(mix, threshold, counts, missing, failures)
+
+
+def _count_interval(mix, threshold, counts, missing, failures):
+    """Bound excess failures using validated totals for each arm and route."""
     lower = upper = Fraction(0)
     cells = []
     for (arm, route), n in sorted(counts.items()):

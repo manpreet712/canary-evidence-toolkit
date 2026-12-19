@@ -4,7 +4,14 @@ A release reviewer sees a skipped test. Did the check run? Here, a skipped resul
 
 ## Try it with one synthetic window
 
-Use Python 3.10 or later from the root of a source checkout. The standalone wheel omits the examples. Choose a new XML filename for each run.
+Use Python 3.10 or later and choose a new XML filename for each run. With the 0.2.0 wheel installed, try the bundled budget example from any directory. The command labels the result as synthetic in both the terminal and XML.
+
+```sh
+mkdir -p local
+canary-evidence-junit --sample budget --junit local/canary.xml
+```
+
+Alternatively, start from the root of a source checkout and supply the sample as a file.
 
 ```sh
 mkdir -p local
@@ -20,7 +27,20 @@ Expect HOLD and exit 3. The candidate and control each have one confirmed succes
 | `promote.json` | PROMOTE | Pass | 0 |
 | Invalid or unreadable window | No verdict | Error | 2 |
 
-The command calls the same evaluator as `assess` with the retry schedule and the guard enabled. Each lookup replays a scripted reply. PROMOTE covers one failure-rate comparison. Keep sample size checks, latency limits and deployment approval separate. No step changes traffic.
+For JSON windows, the command calls the same evaluator as `assess` with the retry schedule and the guard enabled. Each lookup replays a scripted reply. PROMOTE covers one failure-rate comparison. Keep sample size checks, latency limits and deployment approval separate. No step changes traffic.
+
+## Check aggregate counts
+
+Use `--counts` with a [configuration file](../../canary_evidence/samples/counts/config.json) and a [CSV window](../../canary_evidence/samples/counts/window.csv) when you have counts by route and arm. The configuration supplies independent assignment totals. This mode checks the observed counts directly, without simulating lookups. From the source root, try the synthetic example.
+
+```sh
+mkdir -p local
+python3 -B -m examples.ci.junit --counts canary_evidence/samples/counts/config.json canary_evidence/samples/counts/window.csv --junit local/counts.xml
+```
+
+Expect a skipped test and exit 3. Two candidate checkout requests lack outcomes. If both succeeded, the excess failure rate is zero. If both failed, the weighted excess is `(2/50) × (1/4) = 1/100`. The limit of `1/200` lies between these bounds, so the verdict is HOLD.
+
+With the wheel installed, replace `python3 -B -m examples.ci.junit` with `canary-evidence-junit` and supply your own file paths. Use one input mode per invocation. The exit codes in the table apply to all three modes.
 
 ## Review a completed window
 

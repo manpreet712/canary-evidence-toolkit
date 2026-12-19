@@ -57,15 +57,13 @@ def _rational(value):
         raise ValueError("invalid rate or denominator") from exc
 
 
-def validate(data):
-    """Return normalized values; inputs remain unchanged."""
-    _require(isinstance(data, dict), "expected a JSON object")
-    required = {"window", "mix", "threshold", "expected", "assignments", "observations"}
-    _require(required <= data.keys() <= required | {"max_per_epoch", "lookups"},
-             "missing or unexpected window fields")
+PLAN_FIELDS = ("window", "mix", "threshold", "expected")
+
+
+def validate_plan(data):
+    """Normalize a fixed route mix, allowed excess and assignment totals."""
+    _fields(data, PLAN_FIELDS)
     window = _identifier(data["window"])
-    limit = data.get("max_per_epoch", 0)
-    _require(type(limit) is int and 0 <= limit <= 8, "max_per_epoch must be 0 to 8")
     threshold = _rational(data["threshold"])
     _require(-1 <= threshold <= 1, "expected a threshold between -1 and 1")
     _require(isinstance(data["mix"], dict), "expected a route mix")
@@ -79,6 +77,18 @@ def validate(data):
         for route, count in data["expected"][arm].items():
             _require(type(count) is int and count > 0, "missing or invalid denominator")
             expected[arm, route] = count
+    return window, mix, threshold, expected
+
+
+def validate(data):
+    """Return normalized values without changing the input."""
+    _require(isinstance(data, dict), "expected a JSON object")
+    required = {*PLAN_FIELDS, "assignments", "observations"}
+    _require(required <= data.keys() <= required | {"max_per_epoch", "lookups"},
+             "missing or unexpected window fields")
+    window, mix, threshold, expected = validate_plan({k: data[k] for k in PLAN_FIELDS})
+    limit = data.get("max_per_epoch", 0)
+    _require(type(limit) is int and 0 <= limit <= 8, "max_per_epoch must be 0 to 8")
 
     def rows(section, *names):
         items = data.get(section, [])
